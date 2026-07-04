@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <title>Lumpsum Mutual Fund Return Calculator</title>
+  <style>
+    .proj-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .proj-table colgroup col:nth-child(1) { width: 30%; }
+    .proj-table colgroup col:nth-child(2) { width: 35%; }
+    .proj-table colgroup col:nth-child(3) { width: 35%; }
+    .proj-table thead th {
+      padding: 10px 8px;
+      border: 1px solid #fca5a5;
+      font-weight: 700;
+      color: #b91c1c;
+      text-align: left;
+      font-size: 13px;
+      background-color: #fee2e2;
+      word-break: break-word;
+      white-space: normal;
+    }
+    .proj-table tbody td {
+      padding: 10px 8px;
+      border: 1px solid #e5e7eb;
+      font-size: 13px;
+      word-break: break-word;
+      white-space: normal;
+    }
+    @media (max-width: 480px) {
+      .proj-table thead th,
+      .proj-table tbody td {
+        font-size: 11px;
+        padding: 8px 5px;
+      }
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+
+<main class="max-w-6xl mx-auto px-4 py-12">
+
+  <header class="mb-8 text-center md:text-left">
+    <h1 id="mutual-fund-calculator" class="text-4xl font-extrabold text-gray-900 mb-4 tracking-tight">Mutual Fund Return Calculator</h1>
+    <p class="text-lg text-gray-600 leading-relaxed max-w-4xl">
+      An interactive financial tool designed to estimate the future growth of your one-time lump sum mutual fund investments in Rs. Track wealth generation and compounding milestones with absolute clarity.
+    </p>
+  </header>
+
+  
+
+  <!-- AUTOMATED TABLE OF CONTENTS SECTION -->
+  <section class="bg-white border border-gray-200 rounded-xl p-6 mb-10 max-w-2xl shadow-sm">
+    <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2 border-b border-gray-100 pb-2">
+      <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"></path>
+      </svg>
+      Table of Contents
+    </h2>
+    <ul id="dynamic-toc" class="space-y-2 text-sm font-medium">
+      <!-- Generated lists dynamically append here without human intervention -->
+    </ul>
+  </section>
+
+  <!-- CALCULATOR APP TOOL -->
+  <section id="mf-calculator-tool" class="bg-white p-8 rounded-2xl shadow-xl border border-red-200 mb-12 scroll-mt-6">
+    <h2 class="text-3xl font-bold text-center text-red-600 mb-10">Lumpsum Mutual Fund Calculator</h2>
+
+    <div class="grid md:grid-cols-2 gap-6">
+      <div>
+        <label class="block font-semibold mb-2 text-gray-700">Total Investment Amount (Rs.)</label>
+        <div class="flex">
+          <span class="bg-gray-100 border border-r-0 border-gray-300 px-4 flex items-center rounded-l-lg text-gray-600 font-medium">Rs.</span>
+          <input type="number" id="totalInvestment" class="w-full border border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-200 rounded-r-lg px-4 py-2 outline-none transition-all placeholder-gray-400" placeholder="e.g. 100000">
+        </div>
+      </div>
+      <div>
+        <label class="block font-semibold mb-2 text-gray-700">Investment Period</label>
+        <div class="flex">
+          <input type="number" id="years" class="w-full border border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-200 rounded-l-lg px-4 py-2 outline-none transition-all placeholder-gray-400" placeholder="e.g. 10">
+          <span class="bg-gray-100 border border-l-0 border-gray-300 px-4 flex items-center rounded-r-lg text-gray-600 font-medium">years</span>
+        </div>
+      </div>
+      <div>
+        <label class="block font-semibold mb-2 text-gray-700">Expected Annual Returns (%)</label>
+        <input type="number" id="annualReturn" class="w-full border border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-200 rounded-lg px-4 py-2 outline-none transition-all placeholder-gray-400" placeholder="e.g. 12">
+      </div>
+      <div>
+        <label class="block font-semibold mb-2 text-gray-700">Adjust for Inflation (%)</label>
+        <input type="number" id="inflationRate" class="w-full border border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-200 rounded-lg px-4 py-2 outline-none transition-all placeholder-gray-400" placeholder="e.g. 6 (optional)">
+      </div>
+    </div>
+
+    <div class="text-center mt-8 space-y-4">
+      <button onclick="calculateMF()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-10 py-3 rounded-lg cursor-pointer transition-colors shadow-md w-full sm:w-auto">
+        Calculate
+      </button>
+      <div>
+        <button onclick="downloadPDF()" class="bg-gray-800 hover:bg-black text-white font-bold px-10 py-3 rounded-lg cursor-pointer transition-colors shadow-md w-full sm:w-auto">
+          Download Results (PDF)
+        </button>
+      </div>
+    </div>
+
+    <div id="pdfContent">
+      <div id="resultSection" class="hidden mt-12 flex flex-wrap lg:flex-nowrap gap-8">
+        <div class="space-y-8 w-full lg:w-1/2">
+          <div class="border border-gray-200 rounded-xl p-6 bg-gray-50">
+            <h3 class="text-xl font-bold mb-4 text-red-600">Investment Summary</h3>
+            <p class="mb-3 text-gray-700"><strong>Amount Invested:</strong> <span id="amountInvested" class="font-medium text-gray-900"></span></p>
+            <p class="mb-3 text-green-600 font-semibold"><strong>Est. Returns (Wealth Gain):</strong> <span id="wealthGain"></span></p>
+            <p class="mb-3 text-gray-700"><strong>Total Expected Value:</strong> <span id="expectedAmount" class="font-bold text-gray-900"></span></p>
+            <div id="inflationBadge" class="hidden mt-4 p-3 bg-yellow-50 text-sm rounded border border-yellow-200 text-yellow-800">Values adjusted to show real future purchasing power.</div>
+          </div>
+
+          <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col items-center">
+            <h3 class="text-lg font-semibold mb-4 text-center text-gray-800 w-full">Amount Invested vs Returns Allocation</h3>
+            <div class="flex justify-center w-full max-w-[250px] h-[250px]">
+              <canvas id="mfChart" width="250" height="250"></canvas>
+            </div>
+            <p class="text-center mt-4 font-semibold text-gray-700 w-full">Total Estimated Value: <span id="chartMaturity" class="text-red-600"></span></p>
+          </div>
+        </div>
+
+        <div class="w-full lg:w-1/2">
+          <h3 id="projectionHeader" class="text-xl font-bold mb-4 text-red-600"></h3>
+          <div style="overflow-x:auto; max-height:600px; border:1px solid #fca5a5; border-radius:8px;">
+            <table class="proj-table">
+              <colgroup>
+                <col>
+                <col>
+                <col>
+              </colgroup>
+              <thead style="position:sticky; top:0; z-index:1;">
+                <tr>
+                  <th>Duration</th>
+                  <th>Invested Amount (Rs.)</th>
+                  <th>Future Value (Rs.)</th>
+                </tr>
+              </thead>
+              <tbody id="projectionTable" style="background-color:#ffffff;"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARTICLE CONTAINER WITH ORIGINAL BORDER LINES AND SHADOW RESTORED -->
+  <div id="article-content" class="space-y-10 bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
+    
+    <section id="Introduction" class="scroll-mt-6">
+      <h2 class="text-3xl font-bold text-gray-900 mb-4">Introduction</h2>
+      <p class="text-gray-600 leading-relaxed mb-4">
+       If you are sitting with a lot of money that you are not utilizing, the first thing you will need to do is make use of a lumpsum mutual fund calculator before investing any amount. This will help you determine how much your one-time investment will grow within seconds.
+
+Our Lumpsum Mutual Fund Calculator at <a href="https://wealthcalculatory.com/" style="text-decoration: underline; transition: text-decoration 0.2s;" onmouseover="this.style.textDecoration='none'" onmouseout="this.style.textDecoration='underline'"><b>WealthCalculatory</b></a> provides you with all sorts of inputs required to calculate your corpus growth in one go, including your investment amount, annual return expectations, investment period, and inflation. 
+<br><br>
+Once you input all these details, you get a total of your corpus gain along with a yearly projection table that can be downloaded in PDF format.
+
+Here, we will discuss everything you should know about using this calculator, its input requirements, returns calculation, and interpretation of results.
+      </p>
+      <hr class="border-gray-200">
+    </section>
+
+     <section id="what-is-lumpsum-calculator" class="scroll-mt-6">
+      <h2 class="text-3xl font-bold text-gray-900 mb-4">What is a Lumpsum Mutual Fund Return Calculator?</h2>
+      <p class="text-gray-600 leading-relaxed mb-4">
+     <b> What is really a lumpsum mutual fund Return calculator? It is a free calculator available online that will help you compute the future value of a one-time mutual fund investment. Unlike a SIP calculator that computes the annual interest on a periodic (monthly) basis</b>
+      <br><br>
+      the lumpsum Mutual Fund Return calculator will estimate a one-time investment.
+       <div class="text-gray-600 leading-relaxed mb-4">
+        <img 
+  src="https://wealthcalculatory.com/wp-content/uploads/2026/07/Untitled-design-300x158.webp" 
+  alt="Step-by-step guide on how to use the Lumpsum Mutual Fund Calculator for return optimization" 
+  title="How to Use Lumpsum Mutual Fund Calculator"
+  width="1200" 
+  height="630" 
+  loading="lazy"
+  decoding="async"
+  class="aligncenter size-full wp-image-lumpsum-calculator rounded-lg shadow-sm mb-6 max-w-full h-auto">
+
+It is simple enough to understand why we need a separate calculator for the purpose. The whole principle behind the working of the Mutual Fund Return calculator is that the entire investment amount starts to compound immediately. 
+<br><br>
+In other words, whatever gains you make each year will be added to the total investment and then again the gains will be computed on this compounded value each year. And, the gains each year grow bigger than the previous year's because of the magic of compounding.
+
+An interesting feature of the WealthCalculatory lumpsum Mutual Fund Return calculator is the option to calculate <a href="https://www.investopedia.com/terms/i/inflation.asp" target="_blank" rel="noopener" style="text-decoration: underline;" onmouseover="this.style.textDecoration='none'" onmouseout="this.style.textDecoration='underline'">
+<b>inflation rate</b></a>. This feature has been deliberately left out by most competing calculators.
+      </p>
+    </section>
+
+    <hr class="border-gray-200">
+
+    <section id="how-it-works" class="scroll-mt-6">
+      <h2 class="text-3xl font-bold text-gray-900 mb-4">How Does the Calculator Work?</h2>
+      <p class="text-gray-600 leading-relaxed mb-4">The structural architecture relies on baseline parameters supplied directly by the user:</p>
+      <ul class="list-disc pl-6 text-gray-600 space-y-2">
+        <li><strong>Total Investment (Rs.):</strong> The gross one-time capital baseline allocated directly on day zero.</li>
+        <li><strong>Expected Annual Return Rate (%):</strong> The portfolio's planned annualized internal target or historical compound framework.</li>
+        <li><strong>Investment Period:</strong> The continuous layout duration in years where the compounding principal remains untouched.</li>
+        <li><strong>Inflation Adjustment (Optional):</strong> Scales the final wealth estimations to provide true values anchored to modern purchasing constraints.</li>
+      </ul>
+    </section>
+
+    <hr class="border-gray-200">
+
+    <section id="how-returns-calculated" class="scroll-mt-6">
+      <h2 class="text-3xl font-bold text-gray-900 mb-4">Formula to Calculate Mutual Fund Return</h2>
+      <p class="text-gray-600 leading-relaxed mb-4">
+        The <a href="https://wealthcalculatory.com/" style="text-decoration: underline; transition: text-decoration 0.2s;" onmouseover="this.style.textDecoration='none'" onmouseout="this.style.textDecoration='underline'"><b>WealthCalculatory</b> </a>lumpsum mutual fund Return calculator uses the standard compound interest formula:
+      </p>
+      
+      <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 my-4 text-center font-mono text-lg font-bold text-gray-900">
+        A = P × (1 + r)<sup>n</sup>
+      </div>
+
+      <p class="text-gray-700 font-semibold mb-2">Where:</p>
+      <ul class="list-disc pl-6 text-gray-600 space-y-2 mb-6">
+        <li><strong>A</strong>: Future value of your investment (the final corpus)</li>
+        <li><strong>P</strong>: Principal amount invested (your one-time lumpsum)</li>
+        <li><strong>r</strong>: Expected annual return rate expressed as a decimal (e.g. 12% = 0.12)</li>
+        <li><strong>n</strong>: Number of years invested</li>
+      </ul>
+
+      <h3 class="text-xl font-bold text-gray-900 mb-3">Accounting for Inflation</h3>
+      <p class="text-gray-600 leading-relaxed mb-4">
+        When inflation adjustment is applied, the formula adds one more step:
+      </p>
+      
+      <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 my-4 text-center font-mono text-lg font-bold text-gray-900">
+        Real Value = A ÷ (1 + inflation rate)<sup>n</sup>
+      </div>
+
+      <p class="text-gray-600 leading-relaxed mb-6">
+        This tells you what your projected corpus is actually worth in today's money, accounting for the fact that Rs. 1 crore in 2044 will not buy the same things as Rs. 1 crore today.
+      </p>
+
+      <div class="bg-gray-50 border border-gray-200 rounded-xl p-6 my-6">
+        <h3 class="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+          <span></span> Practical Example
+        </h3>
+        <p class="text-gray-600 leading-relaxed mb-4">
+          If you invest <strong>Rs. 5,00,000</strong> today at a <strong>12%</strong> annual return for <strong>15 years</strong>:
+        </p>
+        
+        <div class="font-mono text-sm space-y-1.5 bg-white border border-gray-200 rounded-lg p-4 mb-4 text-gray-800">
+          <div>A = 5,00,000 × (1 + 0.12)<sup>15</sup></div>
+          <div>A = 5,00,000 × 5.4736</div>
+          <div class="text-base font-bold text-gray-900">A = Rs. 27,36,789</div>
+        </div>
+        
+        <p class="text-gray-600 leading-relaxed mb-4">
+          Your Rs. 5 lakh grows to over Rs. 27 lakhs, without investing a single rupee more.
+        </p>
+        
+        <p class="text-gray-600 leading-relaxed mb-4">
+          Now apply a <strong>6%</strong> inflation adjustment:
+        </p>
+        
+        <div class="font-mono text-sm space-y-1.5 bg-white border border-gray-200 rounded-lg p-4 mb-4 text-gray-800">
+          <div>Real Value = 27,36,789 ÷ (1.06)<sup>15</sup></div>
+          <div class="text-base font-bold text-gray-900">Real Value = Rs. 11,44,781</div>
+        </div>
+        
+        <p class="text-gray-600 leading-relaxed">
+          This means your Rs. 27 lakh corpus has the equivalent purchasing power of <strong>Rs. 11.44 lakhs</strong> today. That is still more than double your original investment in real terms, but the inflation-adjusted view helps you plan more accurately for your actual future needs.
+        </p>
+      </div>
+    </section>
+
+    <hr class="border-gray-200">
+
+    <section id="how-to-use-calculator" class="scroll-mt-6">
+      <h2 class="text-3xl font-bold text-gray-900 mb-4">How to Use the Lumpsum Mutual Fund Calculator</h2>
+      <div class="text-gray-600 leading-relaxed mb-4">
+        <img 
+          src="https://wealthcalculatory.com/wp-content/uploads/2026/07/Invest-Total-Amount.webp" 
+          alt="Step-by-step guide on how to use the Lumpsum Mutual Fund Calculator for return optimization" 
+          title="How to Use Lumpsum Mutual Fund Calculator"
+          width="1200" 
+          height="630" 
+          loading="lazy"
+          decoding="async"
+          class="aligncenter size-full wp-image-lumpsum-calculator rounded-lg shadow-sm mb-6 max-w-full h-auto">
+        To use the<a href="https://wealthcalculatory.com/" style="text-decoration: underline; transition: text-decoration 0.2s;" onmouseover="this.style.textDecoration='none'" onmouseout="this.style.textDecoration='underline'"> <b >WealthCalculatory calculator</b></a>, it takes less than 60 seconds. This is how:
+        <br><br>
+        <strong>Step 1: Invest Total Amount</strong><br>
+        Enter the single amount that you wish to invest. It could be Rs. 5,00,000 earned via bonuses, inheritance, savings, or anything else. 
+        <br><br>
+        <strong>Step 2: Enter Duration of Investment</strong><br>
+        How long do you wish to remain invested in the investment plan? Ideally, if your investment scheme is an equity mutual fund, you should stay invested for at least 5 years. However, for creating real wealth, it should be 10 to 20 years.
+        <br><br>
+        <strong>Step 3: Enter Expected Return Rate per Year</strong><br>
+        It is the most crucial step. Use realistic figures based on the mutual fund category that you are planning to invest in. In conservative assumptions, you may use 10% to 12% return rate for equity funds.
+        <br><br>
+        <strong>Step 4: Enter the Inflation Rate (Not Mandatory But Highly Recommended)</strong><br>
+        Insert the average inflation rate of around 5-6% to know the actual buying power of your <a href="https://www.dezerv.in/glossary/corpus/" target="_blank" rel="noopener" class="underline hover:no-underline transition-all"><B>future corpus</B></a>
+. An option that most calculators do not provide.
+        <br><br>
+        <strong>Step 5: Click Calculate</strong><br>
+        The result will be generated immediately, investment summary, total wealth generated, a donut graph, and the entire annual table too.
+        <br><br>
+        <strong>Step 6: Download your PDF Result</strong><br>
+        By clicking on the Download Result option, you can download a PDF of your result.
+      </div>
+    </section>
+
+    <hr class="border-gray-200">
+
+    <section id="investment-progress-table" class="scroll-mt-6">
+      <h2 class="text-3xl font-bold text-gray-900 mb-4">Year-by-Year Projection | What the Table Shows You</h2>
+      <p class="text-gray-600 leading-relaxed mb-4">
+        One of the best benefits of using the WealthCalculatory lump sum calculator is the table of progress. It does not just tell you where you end up; it tells you where you are along the way.
+      </p>
+      
+      <p class="text-gray-600 leading-relaxed mb-4">
+        Below is an example of projections made on an investment of <strong>Rs. 5,00,000</strong> at <strong>12%</strong> per year:
+      </p>
+
+      <div class="overflow-x-auto my-6 border border-gray-200 rounded-xl">
+        <table class="min-w-full divide-y divide-gray-200 text-left text-sm text-gray-600">
+          <thead class="bg-gray-50 text-xs font-bold uppercase tracking-wider text-gray-700">
+            <tr>
+              <th scope="col" class="px-6 py-4">Duration</th>
+              <th scope="col" class="px-6 py-4">Amount Invested (Rs.)</th>
+              <th scope="col" class="px-6 py-4">Future Value (Rs.)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 bg-white">
+            <tr class="hover:bg-gray-50/50">
+              <td class="px-6 py-4 font-medium text-gray-900">1 Year</td>
+              <td class="px-6 py-4">Rs. 5,00,000</td>
+              <td class="px-6 py-4 font-semibold text-gray-900">Rs. 5,60,000</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="px-6 py-4 font-medium text-gray-900">3 Years</td>
+              <td class="px-6 py-4">Rs. 5,00,000</td>
+              <td class="px-6 py-4 font-semibold text-gray-900">Rs. 7,02,469</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="px-6 py-4 font-medium text-gray-900">5 Years</td>
+              <td class="px-6 py-4">Rs. 5,00,000</td>
+              <td class="px-6 py-4 font-semibold text-gray-900">Rs. 8,81,171</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="px-6 py-4 font-medium text-gray-900">8 Years</td>
+              <td class="px-6 py-4">Rs. 5,00,000</td>
+              <td class="px-6 py-4 font-semibold text-gray-900">Rs. 12,37,866</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="px-6 py-4 font-medium text-gray-900">10 Years</td>
+              <td class="px-6 py-4">Rs. 5,00,000</td>
+              <td class="px-6 py-4 font-semibold text-gray-900">Rs. 15,52,924</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="px-6 py-4 font-medium text-gray-900">15 Years</td>
+              <td class="px-6 py-4">Rs. 5,00,000</td>
+              <td class="px-6 py-4 font-semibold text-gray-900">Rs. 27,36,789</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50 bg-amber-50/20">
+              <td class="px-6 py-4 font-semibold text-amber-900">20 Years</td>
+              <td class="px-6 py-4 text-amber-900">Rs. 5,00,000</td>
+              <td class="px-6 py-4 font-bold text-amber-900">Rs. 48,23,150</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="px-6 py-4 font-medium text-gray-900">25 Years</td>
+              <td class="px-6 py-4">Rs. 5,00,000</td>
+              <td class="px-6 py-4 font-semibold text-gray-900">Rs. 85,00,050</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50 bg-amber-50/20">
+              <td class="px-6 py-4 font-semibold text-amber-900">30 Years</td>
+              <td class="px-6 py-4 text-amber-900">Rs. 5,00,000</td>
+              <td class="px-6 py-4 font-bold text-amber-900">Rs. 1,49,79,502</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="text-gray-600 leading-relaxed mt-4">
+        Note the change from Year 20 to Year 30. The corpus increases almost three-fold just during this last decade! <strong>This is the power of compounding at work</strong>, the more time that passes by, the faster your money grows!
+      </p>
+    </section>
+
+    <hr class="border-gray-200">
+
+    <section id="mf-vs-sip" class="scroll-mt-6">
+      <h2 class="text-3xl font-bold text-gray-900 mb-4">Lumpsum vs SIP Comparison</h2>
+      
+      <p class="text-gray-600 leading-relaxed mb-4">
+        The choice of your calculator rests completely on how you earn and the associated risks. This is the most ignored comparison in finance sites.
+       Try out Our Free <a href="https://wealthcalculatory.com/the-perfect-sip-calculator/" style="text-decoration: underline; transition: text-decoration 0.2s;" onmouseover="this.style.textDecoration='none'" onmouseout="this.style.textDecoration='underline'"><b>SIP Calculor Now!</b></a>
+    </p>
+
+      <div class="overflow-x-auto w-full rounded-xl border border-gray-200 shadow-sm my-6">
+        <table class="w-full text-left border-collapse text-sm text-gray-600 min-w-[600px]">
+          <thead class="bg-gray-50 text-gray-900 font-semibold border-b border-gray-200">
+            <tr>
+              <th class="p-4">Parameter</th>
+              <th class="p-4">Lumpsum Investment</th>
+              <th class="p-4"><a href="https://www.almeezangroup.com/investing-with-us/systematic-investment-plans/" target="_blank" rel="noopener nofollow" style="text-decoration: underline;" onmouseover="this.style.textDecoration='none'" onmouseout="this.style.textDecoration='underline'"><b>SIP Investment</b></th></a>
+            </tr>
+            
+          </thead>
+          <tbody class="divide-y divide-gray-200 bg-white">
+            <tr class="hover:bg-gray-50/50">
+              <td class="p-4 font-medium text-gray-900">Investment Style</td>
+              <td class="p-4">Entire investment made in one shot</td>
+              <td class="p-4">A fixed amount per month</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="p-4 font-medium text-gray-900">Compounding Advantage</td>
+              <td class="p-4">Complete corpus gets compounded from day one</td>
+              <td class="p-4">Compounding happens individually</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="p-4 font-medium text-gray-900">Rupee Cost Averaging</td>
+              <td class="p-4">NA, only single entry point</td>
+              <td class="p-4">In-built, purchase price is averaged</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="p-4 font-medium text-gray-900">Market Timing Risk</td>
+              <td class="p-4">Very high, timing is crucial</td>
+              <td class="p-4">Very low, spread over many months</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="p-4 font-medium text-gray-900">Ideal Market Conditions</td>
+              <td class="p-4">Market correction or low valuation</td>
+              <td class="p-4">Any kind of market</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="p-4 font-medium text-gray-900">Most Suitable For</td>
+              <td class="p-4">Income from bonus/windfall/surplus</td>
+              <td class="p-4">Salaried income earner</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="p-4 font-medium text-gray-900">Minimum Investment Amount</td>
+              <td class="p-4">Rs. 5,00,00 or higher</td>
+              <td class="p-4">Rs. 100 per month</td>
+            </tr>
+            <tr class="hover:bg-gray-50/50">
+              <td class="p-4 font-medium text-gray-900">Emotion Required</td>
+              <td class="p-4">Very High, difficult to resist selling during panic</td>
+              <td class="p-4">NA</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="text-gray-600 leading-relaxed mt-4">
+        The important point ignored by most calculators: Lumpsum may not be better than SIP in all situations. In case of an increasing market, lumpsum is better because you get to invest the entire corpus at the beginning. In case of a volatile or decreasing market, SIP is better because of rupee cost averaging.
+      </p>
+    </section>
+
+    <hr class="border-gray-200">
+
+    <section id="inflation-adjustment-feature" class="scroll-mt-6">
+      <h2 class="text-3xl font-bold text-gray-900 mb-4">The Inflation Adjustment Feature | Why It Matters</h2>
+      <p class="text-gray-600 leading-relaxed mb-4">
+     The majority of lumpsum calculators available in India simply provide you with the gross estimated corpus. The WealthCalculatory calculator comes with an inflation adjustment field – and this has great importance in your planning process.
+<br><br>
+This is how this affects the results in figures:
+<br>
+<b>No inflation adjustment:</b>
+₹5,00,000 invested at 12% for 20 years = ₹48,23,150
+<br>
+<b>With 6% inflation adjustment:</b>
+The purchasing power of this ₹48 lakhs adjusted to current currency = ₹15,03,487
+<br><br>
+As you see, the gap between the ₹48 lakhs and ₹15 lakhs illustrates the way inflation reduces a substantial amount of your estimated wealth. If you need ₹1 crore in current currency at retirement, your real goal corpus should be larger than that.
+
+Use the inflation adjustment field in all your calculations concerning long-term goals including retirement, children's education, and housing purchases. You do not have to worry about this with regard to short-term goals of 1 to 3 years.
+      </p>
+    </section>
+
+    <hr class="border-gray-200">
+
+    <section id="common-lumpsum-mistakes" class="scroll-mt-6">
+      <h2 class="text-3xl font-bold text-gray-900 mb-4">Common Mistakes to Avoid When Investing Lumpsum</h2>
+      <p class="text-gray-600 leading-relaxed mb-6">
+        While a lumpsum mutual Fund Return calculator shows you the ideal mathematical path to wealth creation, real-world returns can be easily derailed by a few common investor missteps. Here is what you need to avoid:
+      </p>
+
+      <div class="space-y-6">
+        <!-- Mistake 1 -->
+        <div class="bg-gray-50 border border-gray-200 rounded-xl p-5 hover:border-gray-300 transition-colors">
+          <h3 class="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2">
+            <span class="text-gray-500 font-mono">01.</span> Using an Unrealistic Rate of Returns
+          </h3>
+          <p class="text-gray-600 leading-relaxed">
+            Even if it feels optimistic, using 18% or 20% in the calculator will only set yourself up for a disaster. Stick to realistic, history-backed numbers: use between <strong>10% and 12%</strong> for equity mutual funds and between <strong>6% and 7%</strong> for debt instruments.
+          </p>
+        </div>
+
+        <!-- Mistake 2 -->
+        <div class="bg-gray-50 border border-gray-200 rounded-xl p-5 hover:border-gray-300 transition-colors">
+          <h3 class="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2">
+            <span class="text-gray-500 font-mono">02.</span> Investing Lumpsum During Times of Record Highs
+          </h3>
+          <p class="text-gray-600 leading-relaxed">
+            This is by far the biggest danger of investing a large single amount. While trying to perfectly time the market is impossible, you can manage this risk: choose to divide your lumpsum into 3 to 6 parts and invest them systematically over a period of 3 to 6 months.
+          </p>
+        </div>
+
+        <!-- Mistake 3 -->
+        <div class="bg-gray-50 border border-gray-200 rounded-xl p-5 hover:border-gray-300 transition-colors">
+          <h3 class="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2">
+            <span class="text-gray-500 font-mono">03.</span> Making an Early Withdrawal During Market Dips
+          </h3>
+          <p class="text-gray-600 leading-relaxed">
+            Investing a lumpsum into equities that drop 25% after two years is not a problem, unless you panic and withdraw. Holding on tightly to your investments during temporary <a href="https://www.investopedia.com/what-buying-the-dip-really-means-and-when-it-becomes-a-falling-knife-11770835" target="_blank" rel="noopener nofollow" style="text-decoration: underline;" onmouseover="this.style.textDecoration='none'" onmouseout="this.style.textDecoration='underline'"><b>market dips</b></a> is precisely what earns you the long-term compounding returns promised by the calculator.
+          </p>
+        </div>
+
+        <!-- Mistake 4 -->
+        <div class="bg-gray-50 border border-gray-200 rounded-xl p-5 hover:border-gray-300 transition-colors">
+          <h3 class="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2">
+            <span class="text-gray-500 font-mono">04.</span> Not Taking Inflation Into Account
+          </h3>
+          <p class="text-gray-600 leading-relaxed">
+            If you target a milestone of Rs. 50 lakhs in 20 years without considering inflation, you are actually planning for a corpus that will feel like just Rs. 15-20 lakhs in today's purchasing power. To get a realistic view, always use the built-in inflation adjustment feature.
+          </p>
+        </div>
+
+        <!-- Mistake 5 -->
+        <div class="bg-gray-50 border border-gray-200 rounded-xl p-5 hover:border-gray-300 transition-colors">
+          <h3 class="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2">
+            <span class="text-gray-500 font-mono">05.</span> Ignoring Expense Ratios
+          </h3>
+          <p class="text-gray-600 leading-relaxed">
+            An actively managed fund with an expense ratio of 1.5% compared to a 0.5% low-cost index fund might not look huge in percentages. However, when you invest Rs. 10 lakhs over 20 years, that slight 1% difference chunks away a massive <strong>Rs. 8-12 lakhs</strong> from your final final wealth generation table.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <hr class="border-gray-200">
+
+    <section id="what-is-lumpsum-calculator" class="scroll-mt-6">
+      <h2 class="text-3xl font-bold text-gray-900 mb-4">Conclusion</h2>
+      <p class="text-gray-600 leading-relaxed mb-4">
+    A lumpsum mutual fund investment is one of the strongest ways to grow wealth in India, but only if done with clarity and patience. The WealthCalculatory Lumpsum Mutual Fund Return Calculator has all the tools you will need to make such a decision in an informed manner.
+
+Just input your values, view your estimates, factor in inflation, print out your PDF report, and take an informed decision.
+      </p>
+    </section>
+
+    <hr class="border-gray-200">
+
+    <!-- DISCLAIMER WITH ORIGINAL COMPONENT BORDERS PRESERVED -->
+    <section class="border border-gray-200 rounded-xl p-5 bg-gray-50 mt-10">
+      <h4 class="font-bold text-gray-900 text-lg mb-2">Disclaimer</h4>
+      <p class="text-sm text-gray-500 leading-relaxed">
+      All tools on this website are for informational and 
+estimation purposes only. The results you see are 
+projections based on your inputs, not guaranteed 
+outcomes. Real financial results may vary significantly 
+depending on market conditions and individual 
+circumstances. We do not offer financial advice. 
+Please consult a certified financial advisor before 
+making any financial decision. Read our <a href="https://wealthcalculatory.com/privacy-policy/" style="text-decoration: underline; transition: text-decoration 0.2s;" onmouseover="this.style.textDecoration='none'" onmouseout="this.style.textDecoration='underline'"><b>Privacy Policy.</b></a>
+      </p>
+    </section>
+
+  </div>
+</main>
+
+<script>
+  /* ── AUTOMATED DYNAMIC TABLE OF CONTENTS ENGINE ── */
+  document.addEventListener('DOMContentLoaded', function() {
+    const articleContainer = document.getElementById('article-content');
+    const tocList = document.getElementById('dynamic-toc');
+    if (!articleContainer || !tocList) return;
+
+    // Grab all top-level h2 headers inside the article section
+    const headings = articleContainer.querySelectorAll('h2');
+    
+    headings.forEach(function(heading, index) {
+      // Sync up safe browser IDs if missing
+      if (!heading.id) {
+        heading.id = heading.textContent
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, '')
+          .replace(/\s+/g, '-');
+      }
+
+      // Append standard navigation item
+      const listItem = document.createElement('li');
+      const link = document.createElement('a');
+      
+      link.href = '#' + heading.id;
+      link.className = 'text-gray-600 hover:text-red-600 transition-colors';
+      link.textContent = (index + 1) + '. ' + heading.textContent;
+      
+      listItem.appendChild(link);
+      tocList.appendChild(listItem);
+    });
+  });
+
+  // formatLakhsCrores - fixed rounding bug using Math.floor to prevent incorrect rounding
+  function formatLakhsCrores(num) {
+    const abs = Math.abs(num);
+    if (abs >= 10000000) return (Math.floor(num / 100000) / 100).toFixed(2) + " Crores";
+    if (abs >= 100000) return (Math.floor(num / 1000) / 100).toFixed(2) + " Lakhs";
+    return num.toLocaleString('en-IN');
+  }
+
+  function mfCalculate(P, annualRate, years) {
+    const r = annualRate / 100;
+    return P * Math.pow(1 + r, years);
+  }
+
+  let mfChart;
+
+  function renderChart(invested, returns, maturity) {
+    const ctx = document.getElementById('mfChart').getContext('2d');
+    if (mfChart) mfChart.destroy();
+    mfChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Amount Invested', 'Estimated Returns'],
+        datasets: [{
+          data: [invested, returns],
+          backgroundColor: ['#ef4444','#22c55e'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '70%',
+        plugins: { 
+          legend: { 
+            position: 'bottom',
+            labels: { boxWidth: 12, padding: 15 }
+          } 
+        }
+      }
+    });
+    document.getElementById("chartMaturity").innerText = "Rs. " + formatLakhsCrores(maturity);
+  }
+
+  function calculateMF() {
+    const P = parseFloat(document.getElementById("totalInvestment").value);
+    const years = parseFloat(document.getElementById("years").value);
+    const annualRate = parseFloat(document.getElementById("annualReturn").value);
+    const inflation = parseFloat(document.getElementById("inflationRate").value) || 0;
+
+    if(!P || !years || !annualRate){ alert("Please enter valid investment details."); return; }
+
+    let maturity = mfCalculate(P, annualRate, years);
+    if(inflation > 0) {
+      maturity = maturity / Math.pow(1 + inflation/100, years);
+      document.getElementById("inflationBadge").classList.remove("hidden");
+    } else {
+      document.getElementById("inflationBadge").classList.add("hidden");
+    }
+
+    const invested = P;
+    const gain = maturity - invested;
+
+    document.getElementById("expectedAmount").innerText = "Rs. " + Math.round(maturity).toLocaleString('en-IN') + " (" + formatLakhsCrores(maturity) + ")";
+    document.getElementById("amountInvested").innerText = "Rs. " + Math.round(invested).toLocaleString('en-IN') + " (" + formatLakhsCrores(invested) + ")";
+    document.getElementById("wealthGain").innerText = "Rs. " + (gain > 0 ? Math.round(gain).toLocaleString('en-IN') : 0) + " (" + formatLakhsCrores(gain > 0 ? gain : 0) + ")";
+    document.getElementById("projectionHeader").innerText = "Projected Lumpsum Returns Progression Matrix [ @"+annualRate+"% ]";
+
+    const durations = [years, 1, 2, 3, 4, 5, 8, 10, 12, 15, 18, 20, 25, 30];
+    const table = document.getElementById("projectionTable");
+    table.innerHTML = "";
+
+    [...new Set(durations)].sort((a,b)=>a-b).forEach(d=>{
+      if(d<=0) return;
+      let val = mfCalculate(P, annualRate, d);
+      if(inflation > 0) val = val / Math.pow(1 + inflation/100, d);
+      
+      const tr = document.createElement('tr');
+      tr.onmouseover = function(){ this.style.backgroundColor='#f9fafb'; }
+      tr.onmouseout = function(){ this.style.backgroundColor='#ffffff'; }
+      tr.innerHTML = `
+        <td>${d} years</td>
+        <td>Rs. ${Math.round(P).toLocaleString('en-IN')}</td>
+        <td style="font-weight:600; color:#1f2937;">Rs. ${Math.round(val).toLocaleString('en-IN')}</td>
+      `;
+      table.appendChild(tr);
+    });
+
+    document.getElementById("resultSection").classList.remove("hidden");
+    renderChart(invested, gain > 0 ? gain : 0, maturity);
+    document.getElementById("resultSection").scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function downloadPDF() {
+    const resultSection = document.getElementById("resultSection");
+    if (resultSection.classList.contains("hidden")) {
+      alert("Please calculate your returns first before downloading the report.");
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const margin = 15;
+    let y = 25;
+
+    const totalInv = parseFloat(document.getElementById("totalInvestment").value) || 0;
+    const years = document.getElementById("years").value;
+    const rate = document.getElementById("annualReturn").value;
+    const inflation = document.getElementById("inflationRate").value || "0";
+    
+    const cleanInvested = "Rs. " + Math.round(totalInv).toLocaleString('en-IN');
+    const calculatedMaturity = mfCalculate(totalInv, parseFloat(rate), parseFloat(years));
+    let adjustedMaturity = calculatedMaturity;
+    if (parseFloat(inflation) > 0) {
+      adjustedMaturity = calculatedMaturity / Math.pow(1 + parseFloat(inflation)/100, parseFloat(years));
+    }
+    const cleanMaturity = "Rs. " + Math.round(adjustedMaturity).toLocaleString('en-IN');
+    const cleanGain = "Rs. " + Math.round(adjustedMaturity - totalInv > 0 ? adjustedMaturity - totalInv : 0).toLocaleString('en-IN');
+
+    pdf.setFillColor(220, 38, 38);
+    pdf.rect(0, 0, pageW, 18, "F");
+    pdf.setTextColor(255, 255, 255);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(14);
+    pdf.text("Mutual Fund Return Calculator Report", pageW / 2, 11, { align: "center" });
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(8);
+    pdf.setTextColor(120, 120, 120);
+    pdf.text("Generated on: " + new Date().toLocaleString(), pageW - margin, y, { align: "right" });
+    y += 6;
+
+    pdf.setFillColor(255, 242, 242);
+    pdf.roundedRect(margin, y, pageW - margin * 2, 24, 2, 2, "F");
+    pdf.setDrawColor(252, 165, 165);
+    pdf.roundedRect(margin, y, pageW - margin * 2, 24, 2, 2, "S");
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(9.5);
+    pdf.setTextColor(185, 28, 28);
+    pdf.text("Input Parameters", margin + 5, y + 6);
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(9);
+    pdf.setTextColor(55, 65, 81);
+    
+    const col1 = margin + 5;
+    const col2 = pageW / 2 + 5;
+    pdf.text("Total Investment: " + cleanInvested, col1, y + 13);
+    pdf.text("Investment Period: " + years + " Years", col2, y + 13);
+    pdf.text("Expected Return: " + rate + "% per annum", col1, y + 19);
+    pdf.text("Inflation Rate: " + inflation + "% per annum", col2, y + 19);
+    y += 30;
+
+    pdf.setFillColor(240, 253, 244);
+    pdf.roundedRect(margin, y, pageW - margin * 2, 24, 2, 2, "F");
+    pdf.setDrawColor(134, 239, 172);
+    pdf.roundedRect(margin, y, pageW - margin * 2, 24, 2, 2, "S");
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(9.5);
+    pdf.setTextColor(21, 128, 61);
+    pdf.text("Summary Projections", margin + 5, y + 6);
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(9);
+    pdf.setTextColor(55, 65, 81);
+    pdf.text("Amount Invested: " + cleanInvested, col1, y + 13);
+    pdf.text("Est. Returns: " + cleanGain, col2, y + 13);
+    
+    pdf.setFont("helvetica", "bold");
+    pdf.setTextColor(220, 38, 38);
+    pdf.text("Total Expected Value: " + cleanMaturity, col1, y + 19);
+    y += 30;
+
+    const chartCanvas = document.getElementById("mfChart");
+    const chartImage = chartCanvas.toDataURL("image/png");
+    const chartSize = 45;
+    const chartX = (pageW - chartSize) / 2;
+    
+    pdf.addImage(chartImage, "PNG", chartX, y, chartSize, chartSize);
+    y += chartSize + 10;
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(10);
+    pdf.setTextColor(17, 24, 39);
+    pdf.text("Projected Returns Progression Timeline (@ " + rate + "% CAGR)", margin, y);
+    y += 5;
+
+    const colWidths = [40, 70, 70];
+    const tableWidth = colWidths.reduce((a, b) => a + b, 0);
+    const startTableX = (pageW - tableWidth) / 2;
+    const rowHeight = 7.5;
+
+    pdf.setFillColor(254, 226, 226);
+    pdf.rect(startTableX, y, tableWidth, rowHeight, "F");
+    pdf.setDrawColor(252, 165, 165);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(8.5);
+    pdf.setTextColor(185, 28, 28);
+
+    const headers = ["Duration", "Invested Amount", "Future Value"];
+    let currX = startTableX;
+    headers.forEach((h, idx) => {
+      pdf.rect(currX, y, colWidths[idx], rowHeight, "S");
+      pdf.text(h, currX + 4, y + 5);
+      currX += colWidths[idx];
+    });
+    y += rowHeight;
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(8.5);
+
+    const listDurations = [1, 2, 3, 4, 5, 8, 10, 12, 15, 18, 20, 25, 30];
+    const finalDurations = [...new Set([...listDurations, parseFloat(years)])].sort((a,b)=>a-b);
+
+    finalDurations.forEach((d) => {
+      if (d <= 0) return;
+      if (y + rowHeight > pageH - 15) {
+        pdf.addPage();
+        y = margin;
+      }
+
+      let rowVal = mfCalculate(totalInv, parseFloat(rate), d);
+      if (parseFloat(inflation) > 0) {
+        rowVal = rowVal / Math.pow(1 + parseFloat(inflation)/100, d);
+      }
+
+      const labelDuration = d + " Years";
+      const labelInvested = "Rs. " + Math.round(totalInv).toLocaleString('en-IN');
+      const labelFuture = "Rs. " + Math.round(rowVal).toLocaleString('en-IN');
+
+      const rowData = [labelDuration, labelInvested, labelFuture];
+
+      let printX = startTableX;
+      rowData.forEach((val, colIdx) => {
+        pdf.setDrawColor(229, 231, 235);
+        pdf.rect(printX, y, colWidths[colIdx], rowHeight, "S");
+        if(colIdx === 2) {
+          pdf.setFont("helvetica", "bold");
+          pdf.setTextColor(17, 24, 39);
+        } else {
+          pdf.setFont("helvetica", "normal");
+          pdf.setTextColor(55, 65, 81);
+        }
+        pdf.text(val, printX + 4, y + 5);
+        printX += colWidths[colIdx];
+      });
+      y += rowHeight;
+    });
+
+    pdf.save("mutual-fund-returns-report.pdf");
+  }
+</script>
+</body>
+</html>
